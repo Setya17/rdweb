@@ -38,5 +38,5 @@ const css = await readFile(from, "utf8");
 const out = await postcss([tailwind(config), scopeTailwindDefaults, autoprefixer()]).process(css, { from, to });
 for (const w of out.warnings()) console.warn(w.toString());
 await mkdir(dirname(to), { recursive: true });
-await writeFile(to, `/*! rdweb/react styles (MIT). Includes Tailwind CSS (MIT, Tailwind Labs). */\n${out.css}`);
+await writeFile(to, `/*! rdweb/react styles (AGPL-3.0). Includes Tailwind CSS (MIT, Tailwind Labs). */\n${out.css}`);
 console.log(`wrote ${to} (${(out.css.length / 1024).toFixed(1)} KiB)`);

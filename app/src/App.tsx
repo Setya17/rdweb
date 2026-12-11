@@ -401,7 +401,7 @@ function Home(p: HomeProps) {
         <a className="underline-offset-4 hover:underline" href={SOURCE_URL} target="_blank" rel="noreferrer noopener">
           {t("about.source")}
         </a>{" "}
-        · MIT · <BuildInfo />
+        · AGPL-3.0 · <BuildInfo />
       </footer>
 
       <Dialog open={!!pendingPublic} onOpenChange={(o) => !o && setPendingPublic(null)}>

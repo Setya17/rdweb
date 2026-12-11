@@ -1,6 +1,6 @@
 rdweb
 Copyright (c) 2026 bropines and contributors
-Licensed under the MIT License (see LICENSE).
+Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0, see LICENSE).
 
 RustDesk is a trademark of its respective owners (Purslane Ltd.). rdweb is an
 independent browser client that speaks the RustDesk network protocol so it can

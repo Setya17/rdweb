@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/bropines/rdweb/actions/workflows/ci.yml"><img src="https://github.com/bropines/rdweb/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/bropines/rdweb/releases/latest"><img src="https://img.shields.io/github/v/release/bropines/rdweb?label=release" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/bropines/rdweb" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/bropines/rdweb" alt="AGPL-3.0 license"></a>
   <a href="https://bropines.github.io/rdweb/"><img src="https://img.shields.io/badge/open-the%20web%20client-2563eb" alt="Open the web client"></a>
 </p>
 
@@ -268,7 +268,7 @@ push to `main`.
 
 ## License and notices
 
-MIT, see [LICENSE](LICENSE). [NOTICE](NOTICE) lists the third-party parts
+AGPL-3.0, see [LICENSE](LICENSE). [NOTICE](NOTICE) lists the third-party parts
 (shadcn/ui components, Tailwind CSS, Nerd Fonts symbols, xterm.js styles).
 
 RustDesk is a trademark of its respective owners (Purslane Ltd.). rdweb is an

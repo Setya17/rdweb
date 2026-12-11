@@ -71,7 +71,7 @@ const en = {
   },
   about: {
     title: "About",
-    intro: "rdweb is an open-source browser client for RustDesk-compatible servers (MIT). This page is static: there is no backend behind it.",
+    intro: "rdweb is an open-source browser client for RustDesk-compatible servers (AGPL-3.0). This page is static: there is no backend behind it.",
     privacyTitle: "Privacy and security",
     p1: "Everything runs in your browser. Connections go straight from this page to the server you configured; nothing is sent anywhere else and there are no analytics.",
     p2: "Device passwords travel only to the device, inside the encrypted session. The server key is used to verify the device before anything is sent.",
@@ -233,7 +233,7 @@ const ru: Messages = {
   },
   about: {
     title: "О программе",
-    intro: "rdweb — клиент с открытым кодом (MIT) для серверов, совместимых с RustDesk, прямо в браузере. Эта страница статическая: за ней нет никакого бэкенда.",
+    intro: "rdweb — клиент с открытым кодом (AGPL-3.0) для серверов, совместимых с RustDesk, прямо в браузере. Эта страница статическая: за ней нет никакого бэкенда.",
     privacyTitle: "Приватность и безопасность",
     p1: "Всё работает в вашем браузере. Подключения идут напрямую с этой страницы на указанный вами сервер; больше никуда ничего не отправляется, аналитики нет.",
     p2: "Пароли устройств передаются только самому устройству внутри зашифрованного сеанса. Перед этим устройство проверяется по ключу сервера.",
