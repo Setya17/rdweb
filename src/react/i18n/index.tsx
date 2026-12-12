@@ -2,16 +2,17 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 import { en, type Messages } from "./en.js";
 import { ru } from "./ru.js";
+import { zh } from "./zh.js";
 
 export type { Messages };
 
-export type Lang = "en" | "ru";
+export type Lang = "en" | "ru" | "zh";
 
 /** Any subset of a message catalog, for overriding single strings. */
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends string ? string : DeepPartial<T[K]> };
 
-/** Built-in catalogs. Russian must have every key English has (checked by the compiler and a test). */
-export const messages: Record<Lang, Messages> = { en, ru };
+/** Built-in catalogs. Every language must have every key English has (checked by the compiler and a test). */
+export const messages: Record<Lang, Messages> = { en, ru, zh };
 
 export interface TranslateOptions {
   /** Selects the plural form (`key_one`, `key_few`, ...) and fills `{{count}}`. */
@@ -24,10 +25,12 @@ export interface TranslateOptions {
 /** `t("files.selected", { count: 3 })`, `t("errors.network", { detail })`. */
 export type Translate = (key: string, vars?: TranslateOptions) => string;
 
-/** "ru-RU" → "ru"; anything unknown → "en". */
+/** "ru-RU" → "ru", "zh-CN" → "zh"; anything unknown → "en". */
 export function resolveLang(lang: string | undefined | null): Lang {
   const base = (lang ?? "").toLowerCase().split(/[-_]/)[0];
-  return base === "ru" ? "ru" : "en";
+  if (base === "ru") return "ru";
+  if (base === "zh") return "zh";
+  return "en";
 }
 
 type Tree = { [key: string]: string | Tree };

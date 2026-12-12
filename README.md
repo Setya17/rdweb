@@ -271,6 +271,9 @@ push to `main`.
 AGPL-3.0, see [LICENSE](LICENSE). [NOTICE](NOTICE) lists the third-party parts
 (shadcn/ui components, Tailwind CSS, Nerd Fonts symbols, xterm.js styles).
 
+For commercial, proprietary, or closed-source SaaS licensing, please contact
+bropines@gmail.com.
+
 RustDesk is a trademark of its respective owners (Purslane Ltd.). rdweb is an
 independent client that speaks the RustDesk network protocol; it is not
 affiliated with or endorsed by RustDesk or Purslane Ltd. The protocol

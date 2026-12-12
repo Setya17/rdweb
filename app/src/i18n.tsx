@@ -324,13 +324,13 @@ const ru: Messages = {
   session: { back: "К списку устройств" },
 };
 
-const catalogs: Record<Lang, Messages> = { en, ru };
+const catalogs: Partial<Record<Lang, Messages>> = { en, ru };
 
 export type AppT = (key: string, vars?: Record<string, string | number>) => string;
 
 export function appTranslator(lang: Lang): AppT {
   return (key, vars) => {
-    let node: unknown = catalogs[lang];
+    let node: unknown = catalogs[lang] ?? catalogs.en;
     for (const part of key.split(".")) node = (node as Record<string, unknown> | undefined)?.[part];
     const s = typeof node === "string" ? node : key;
     return vars ? s.replace(/\{\{(\w+)\}\}/g, (m, n: string) => (vars[n] === undefined ? m : String(vars[n]))) : s;
