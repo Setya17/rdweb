@@ -8,8 +8,8 @@ import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { createHash } from "node:crypto";
 import { zstdCompressSync } from "node:zlib";
 import { RendezvousMessageSchema } from "../src/proto/rendezvous_pb.js";
-import { IdPkSchema, MessageSchema, type Message } from "../src/proto/session_pb.js";
-import { Session } from "../src/session.js";
+import { ClipboardFormat, IdPkSchema, MessageSchema, type Message } from "../src/proto/session_pb.js";
+import { CLIPBOARD_REPEAT_MS, Session } from "../src/session.js";
 import { encodeBase64 } from "../src/crypto.js";
 
 const PEER_ID = "123456789";
@@ -351,5 +351,60 @@ describe("Session", () => {
     expect(() =>
       new Session({ peerId: "1", server: { rendezvousUrl: "wss://x/ws/id", key: "not-a-key" } }),
     ).toThrow();
+  });
+
+  it("drops key-up and auto-repeat for keys not pressed in this view (#28)", async () => {
+    const s = newSession({ rememberedHash: sha256(PASSWORD, SALT) });
+    await s.connect();
+    const keyEvents = () => peerLog.filter((m) => m.union.case === "keyEvent").map((m) => m.union.value as { down: boolean });
+
+    s.key({ code: "Enter", key: "Enter", down: true, repeat: true });
+    s.key({ code: "Enter", key: "Enter", down: false });
+    expect(keyEvents()).toHaveLength(0);
+
+    s.key({ code: "Enter", key: "Enter", down: true });
+    s.key({ code: "Enter", key: "Enter", down: false });
+    expect(keyEvents().map((k) => k.down)).toEqual([true, false]);
+
+    s.key({ code: "KeyA", key: "a", down: true });
+    s.releaseAllKeys();
+    const afterRelease = keyEvents().length;
+    s.key({ code: "KeyA", key: "a", down: false });
+    expect(keyEvents()).toHaveLength(afterRelease);
+
+    s.close();
+  });
+
+  it("deduplicates repeated host clipboard events and ignores echoes of sent clipboard (#29)", async () => {
+    const s = newSession({ rememberedHash: sha256(PASSWORD, SALT) });
+    await s.connect();
+    const received: string[] = [];
+    s.on("clipboard", (c) => received.push(c.text));
+
+    let now = 1_000_000;
+    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => now);
+    try {
+      const injectClipboard = (text: string) => {
+        (s as unknown as { onClipboard(items: unknown[]): void }).onClipboard([
+          { content: new TextEncoder().encode(text), format: ClipboardFormat.Text },
+        ]);
+      };
+
+      s.sendClipboard("hello");
+      injectClipboard("hello");
+      expect(received).toEqual([]);
+
+      injectClipboard("world");
+      injectClipboard("world");
+      injectClipboard("world");
+      expect(received).toEqual(["world"]);
+
+      now += CLIPBOARD_REPEAT_MS + 1;
+      injectClipboard("world");
+      expect(received).toEqual(["world", "world"]);
+    } finally {
+      nowSpy.mockRestore();
+      s.close();
+    }
   });
 });

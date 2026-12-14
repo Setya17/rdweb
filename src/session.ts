@@ -128,6 +128,7 @@ export class Session {
   private keyFrameRequested = 0;
   private mods: Modifiers = { shift: false, ctrl: false, alt: false, meta: false };
   private pressedCodes = new Set<string>();
+  private lastClipboard = { key: "", at: 0 };
   private scrollRest = { x: 0, y: 0 };
   private closedInfo: SessionEventMap["close"] | null = null;
   private readonly screenshots = new Map<string, PendingScreenshot>();
@@ -445,6 +446,7 @@ export class Session {
     const content = new TextEncoder().encode(text);
     if (content.length > MAX_CLIPBOARD) return;
     this.send({ union: { case: "clipboard", value: { content, format: ClipboardFormat.Text } } });
+    this.lastClipboard = { key: clipboardKey(text, undefined), at: Date.now() };
   }
 
   /**
@@ -457,6 +459,7 @@ export class Session {
     if (!this.capabilities?.clipboardImages) return false;
     if (png.length === 0 || png.length > MAX_CLIPBOARD_IMAGE) return false;
     this.send({ union: { case: "multiClipboards", value: { clipboards: [{ content: png, format: ClipboardFormat.ImagePng }] } } });
+    this.lastClipboard = { key: clipboardKey("", { format: "png", data: png }), at: Date.now() };
     return true;
   }
 
@@ -514,7 +517,15 @@ export class Session {
 
   key(ev: KeyInput): void {
     if (!this.canControl) return;
+    // A key pressed before we had control (e.g. Enter in the password dialog,
+    // still held when the login completes and the view takes focus) must not
+    // reach the device: drop its auto-repeat and its release.
+    if ((!ev.down || ev.repeat) && !this.isPressed(ev.code)) return;
     this.keyInternal(ev);
+  }
+
+  private isPressed(code: string): boolean {
+    return this.pressedCodes.has(code) || (this.settingsValue.swapCtrlMeta && this.pressedCodes.has(swapCtrlMetaCode(code)));
   }
 
   /**
@@ -977,8 +988,14 @@ export class Session {
     if (this.settingsValue.disableClipboard || this.settingsValue.viewOnly) return;
     const text = clipboardText(items);
     const image = this.settingsValue.clipboardImages ? clipboardImage(items) : undefined;
+    if (!image && text === undefined) return;
+    const key = clipboardKey(text ?? "", image);
+    const now = Date.now();
+    const repeat = key === this.lastClipboard.key && now - this.lastClipboard.at < CLIPBOARD_REPEAT_MS;
+    this.lastClipboard = { key, at: now };
+    if (repeat) return;
     if (image) this.events.emit("clipboard", { text: text ?? "", image });
-    else if (text !== undefined) this.events.emit("clipboard", { text });
+    else this.events.emit("clipboard", { text: text ?? "" });
   }
 
   private emitStats(): void {
@@ -1220,6 +1237,19 @@ function privacyMessage(s: PrivacyState, details: string): string {
     default:
       return details;
   }
+}
+
+/** The same clipboard content again within this many ms is a repeat, not a new copy. */
+export const CLIPBOARD_REPEAT_MS = 3_000;
+
+/** Identifies clipboard content for spotting repeats: the text, and the image's format, size and a sample of its bytes. */
+function clipboardKey(text: string, image: ClipboardImage | undefined): string {
+  if (!image) return `t:${text}`;
+  const d = image.data;
+  let sample = 0;
+  const step = Math.max(1, Math.floor(d.length / 64));
+  for (let i = 0; i < d.length; i += step) sample = (sample * 31 + d[i]!) >>> 0;
+  return `i:${image.format}:${d.length}:${sample}:${text}`;
 }
 
 function blockMessage(s: BlockState): string {
