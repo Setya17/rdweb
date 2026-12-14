@@ -224,6 +224,11 @@ export function pushRecent(id: string, name?: string, storageKey: string = DEFAU
   write(keys(storageKey).recent, list.slice(0, RECENT_MAX));
 }
 
+/** Removes the list of recently connected devices kept under this prefix. */
+export function forgetRecent(storageKey: string = DEFAULT_STORAGE_KEY): void {
+  write(keys(storageKey).recent, null);
+}
+
 /** Plaintext passwords stored by RD Panel's first web client version. */
 function isRdpanelLegacyKey(k: string): boolean {
   return k.startsWith("rdpanel_pwd_") || k === "rdpanel_webclient_server_settings";

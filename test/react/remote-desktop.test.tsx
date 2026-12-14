@@ -86,7 +86,7 @@ vi.mock("../../src/index.js", async (importOriginal) => ({
   isWebCodecsAvailable: () => true,
 }));
 
-const { RemoteDesktop, loadRecent, loadRememberedHash } = await import("../../src/react/index.js");
+const { RemoteDesktop, loadRecent, loadRememberedHash, pushRecent, forgetRecent } = await import("../../src/react/index.js");
 
 const server = { rendezvousUrl: "wss://rd.example.com/ws/id", key: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" };
 const peer: PeerSummary = {
@@ -143,6 +143,21 @@ describe("<RemoteDesktop>", () => {
     expect(localStorage.getItem(`rdweb.pw.${server.key.slice(0, 16)}.123456789`)).toBe(JSON.stringify("CQgH"));
     expect(JSON.parse(localStorage.getItem("rdweb.recent")!)[0]).toMatchObject({ id: "123456789", name: "office-pc" });
     expect(screen.getByRole("toolbar", { name: "office-pc" })).toBeTruthy();
+  });
+
+  it("rememberPassword={false}: no checkbox, nothing read from or kept in this browser", async () => {
+    const stored = `rdweb.pw.${server.key.slice(0, 16)}.123456789`;
+    localStorage.setItem(stored, JSON.stringify("AQID"));
+    render(<RemoteDesktop peerId="123456789" server={server} onLeave={vi.fn()} rememberPassword={false} />);
+    expect(session().opts.rememberedHash).toBeUndefined();
+    act(() => session().emit("password", { wrong: false }));
+    const dialog = screen.getByRole("dialog", { name: "Password required" });
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText("Remote device password"), { target: { value: "secret" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Connect" }));
+    act(() => session().emit("state", { state: "connected" }));
+    await act(async () => session().emit("connected", { peer, rememberedHash: new Uint8Array([9, 8, 7]) }));
+    expect(localStorage.getItem(stored)).toBe(JSON.stringify("AQID"));
   });
 
   it("tries the host's saved logins before asking", () => {
@@ -303,6 +318,22 @@ describe("<RemoteDesktop>", () => {
     await act(async () => ft.emit("connected", { home: null }));
     expect(onConnected).toHaveBeenCalledWith(expect.objectContaining({ id: "555666777", hostname: "nas", displays: [] }));
     expect(loadRecent().map((r) => r.id)).toContain("555666777");
+  });
+  it("rememberRecent={false}: no recent devices kept, in either mode", async () => {
+    localStorage.clear();
+    render(<RemoteDesktop peerId="555666777" mode="files" server={server} onLeave={vi.fn()} rememberRecent={false} />);
+    const ft = fakes.FakeFileTransfer.all.at(-1)!;
+    ft.peer = { id: "555666777", username: "u", hostname: "nas", platform: "Linux", os: "linux", version: "1.4.2", separator: "/" };
+    await act(async () => ft.emit("connected", { home: null }));
+    cleanup();
+    render(<RemoteDesktop peerId="123456789" server={server} onLeave={vi.fn()} rememberRecent={false} />);
+    act(() => session().emit("state", { state: "connected" }));
+    await act(async () => session().emit("connected", { peer, rememberedHash: null }));
+    expect(loadRecent()).toEqual([]);
+    expect(localStorage.getItem("rdweb.recent")).toBeNull();
+    pushRecent("123456789");
+    forgetRecent();
+    expect(localStorage.getItem("rdweb.recent")).toBeNull();
   });
   it("offers to remember the password in the files only mode", async () => {
     localStorage.clear();

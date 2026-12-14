@@ -145,6 +145,17 @@ export interface RemoteDesktopProps {
   onConnected?(peer: PeerSummary): void;
   /** localStorage prefix for prefs, remembered hashes and recent devices (default "rdweb"). */
   storageKey?: string;
+  /**
+   * Offer "Remember password" and use hashes remembered in this browser
+   * (every mode). Default true. false: no checkbox, nothing read from or
+   * written to this browser's remembered hashes; `credentials` still apply.
+   */
+  rememberPassword?: boolean;
+  /**
+   * Keep a list of recently connected devices (id, name, time) in this
+   * browser (`loadRecent`). Default true. false: nothing written.
+   */
+  rememberRecent?: boolean;
   /** Label of the "remember" checkbox in the password dialog. */
   rememberLabel?: string;
   /** Hint under the "remember" checkbox. */
@@ -203,8 +214,11 @@ export function RemoteDesktop(props: RemoteDesktopProps) {
 /** File manager only: a file transfer connection, no screen. */
 function RemoteFiles(props: RemoteDesktopProps & { onRequestApproval?: () => void }) {
   const storageKey = props.storageKey ?? DEFAULT_STORAGE_KEY;
+  const allowRemember = props.rememberPassword !== false;
   const [hash] = useState(() =>
-    props.requestApproval ? null : (loadRememberedHash(props.server.key, props.peerId, storageKey) ?? props.credentials?.rememberedHash ?? null),
+    props.requestApproval
+      ? null
+      : ((allowRemember ? loadRememberedHash(props.server.key, props.peerId, storageKey) : null) ?? props.credentials?.rememberedHash ?? null),
   );
   return (
     <div className={cn(SCOPE, "fixed inset-0 bg-background text-foreground", props.className)}>
@@ -223,10 +237,10 @@ function RemoteFiles(props: RemoteDesktopProps & { onRequestApproval?: () => voi
         title={props.peerId}
         storageKey={storageKey}
         onConnected={(peer) => {
-          pushRecent(props.peerId, peer.hostname || undefined, storageKey);
+          if (props.rememberRecent !== false) pushRecent(props.peerId, peer.hostname || undefined, storageKey);
           props.onConnected?.(screenlessPeer(peer));
         }}
-        onRemembered={(hash) => props.onRemembered?.(hash)}
+        onRemembered={allowRemember ? (hash) => props.onRemembered?.(hash) : undefined}
       />
     </div>
   );
@@ -291,6 +305,7 @@ function RemoteSession(props: RemoteDesktopProps & { onReconnect: () => void; on
   // fixed for the life of this component (the host keys it by mode)
   const [approval] = useState(props.requestApproval === true);
   const storageKey = props.storageKey ?? DEFAULT_STORAGE_KEY;
+  const allowRemember = props.rememberPassword !== false;
   // fixed for the life of this component (it is keyed by peer and server)
   const [server] = useState(props.server);
   const { t } = useI18n();
@@ -335,7 +350,7 @@ function RemoteSession(props: RemoteDesktopProps & { onReconnect: () => void; on
   const [privacyOn, setPrivacyOn] = useState(false);
   const [blockOn, setBlockOn] = useState(false);
   const [permKeyboard, setPermKeyboard] = useState(true);
-  const [hasSaved, setHasSaved] = useState(() => hasRememberedHash(server.key, peerId, storageKey));
+  const [hasSaved, setHasSaved] = useState(() => allowRemember && hasRememberedHash(server.key, peerId, storageKey));
   const [hostHashForgotten, setHostHashForgotten] = useState(false);
   const [audioState, setAudioState] = useState<AudioState>("off");
   const [autoRetry, setAutoRetry] = useState<AutoRetry | null>(null);
@@ -359,7 +374,7 @@ function RemoteSession(props: RemoteDesktopProps & { onReconnect: () => void; on
     // Saved logins, in the desktop client's order: this browser's remembered
     // hash, the host's hash (personal address book), then the host's password.
     // Request approval sends no password from any source: none of these is looked at.
-    const localHash = approval ? undefined : loadRememberedHash(server.key, peerId, storageKey);
+    const localHash = approval || !allowRemember ? undefined : loadRememberedHash(server.key, peerId, storageKey);
     const hostHash = localHash || approval ? undefined : credentials?.rememberedHash;
     let hostPasswordTried = approval || !credentials?.password;
     let waitingNow = false;
@@ -435,7 +450,7 @@ function RemoteSession(props: RemoteDesktopProps & { onReconnect: () => void; on
         setCurrentDisplay(peer.currentDisplay);
         setDialog("none");
         setWaiting(false);
-        pushRecent(peerId, peer.hostname || undefined, storageKey);
+        if (props.rememberRecent !== false) pushRecent(peerId, peer.hostname || undefined, storageKey);
         if (rememberedHash && rememberRef.current) {
           saveRememberedHash(server.key, peerId, rememberedHash, storageKey);
           setHasSaved(true);
@@ -986,11 +1001,11 @@ function RemoteSession(props: RemoteDesktopProps & { onReconnect: () => void; on
         open={dialog === "password"}
         wrong={pwWrong}
         waiting={waiting}
-        rememberLabel={props.rememberLabel ?? t("rememberPassword")}
+        rememberLabel={allowRemember ? (props.rememberLabel ?? t("rememberPassword")) : null}
         rememberHint={props.rememberHint ?? t("rememberHint")}
         onRequestApproval={props.onRequestApproval}
         onSubmit={(pw, remember) => {
-          rememberRef.current = remember;
+          rememberRef.current = allowRemember && remember;
           setPwWrong(false);
           void sessionRef.current?.login(pw);
         }}
@@ -1208,7 +1223,8 @@ function PasswordDialog({
   open: boolean;
   wrong: boolean;
   waiting: boolean;
-  rememberLabel: string;
+  /** null: no "remember" checkbox. */
+  rememberLabel: string | null;
   rememberHint: string;
   /** Reconnect in "request approval" mode (no password at all). */
   onRequestApproval?: () => void;
@@ -1249,13 +1265,15 @@ function PasswordDialog({
             autoFocus
             aria-label={t("passwordPlaceholder")}
           />
-          <label className="flex items-start gap-2 text-sm">
-            <Checkbox className="mt-0.5" checked={remember} onCheckedChange={(v) => setRemember(v === true)} aria-label={rememberLabel} />
-            <span>
-              {rememberLabel}
-              {rememberHint && <span className="block text-xs text-muted-foreground">{rememberHint}</span>}
-            </span>
-          </label>
+          {rememberLabel !== null && (
+            <label className="flex items-start gap-2 text-sm">
+              <Checkbox className="mt-0.5" checked={remember} onCheckedChange={(v) => setRemember(v === true)} aria-label={rememberLabel} />
+              <span>
+                {rememberLabel}
+                {rememberHint && <span className="block text-xs text-muted-foreground">{rememberHint}</span>}
+              </span>
+            </label>
+          )}
           {onRequestApproval && (
             <div className="space-y-1.5 rounded-md border p-3">
               <Button type="button" variant="secondary" size="sm" onClick={onRequestApproval}>
