@@ -22,6 +22,7 @@ export {
   RDPANEL_STORAGE_KEY,
   loadRecent,
   pushRecent,
+  forgetRecent,
   loadPrefs,
   savePrefs,
   loadDevicePrefs,

@@ -236,6 +236,7 @@ export function RemoteTerminal(props: RemoteDesktopProps & { onReconnect: () => 
   // fixed for the life of this component (the host keys it by mode)
   const [approval] = useState(props.requestApproval === true);
   const storageKey = props.storageKey ?? DEFAULT_STORAGE_KEY;
+  const allowRemember = props.rememberPassword !== false;
   const sessRef = useRef<TerminalSession | null>(null);
   const libRef = useRef<XtermLib | null>(null);
   const panes = useRef(new Map<number, Pane>());
@@ -556,7 +557,9 @@ export function RemoteTerminal(props: RemoteDesktopProps & { onReconnect: () => 
         peerId: props.peerId,
         server: props.server,
         // request approval sends no password from any source
-        rememberedHash: approval ? undefined : (loadRememberedHash(props.server.key, props.peerId, storageKey) ?? props.credentials?.rememberedHash),
+        rememberedHash: approval
+          ? undefined
+          : ((allowRemember ? loadRememberedHash(props.server.key, props.peerId, storageKey) : undefined) ?? props.credentials?.rememberedHash),
         requestApproval: approval || undefined,
         myName: props.myName,
         myId: props.myId || undefined,
@@ -587,7 +590,7 @@ export function RemoteTerminal(props: RemoteDesktopProps & { onReconnect: () => 
         setConn("waiting");
       });
       s.on("connected", ({ rememberedHash }) => {
-        if (!rememberedHash || !rememberRef.current) return;
+        if (!allowRemember || !rememberedHash || !rememberRef.current) return;
         saveRememberedHash(props.server.key, props.peerId, rememberedHash, storageKey);
         void Promise.resolve(props.onRemembered?.(rememberedHash)).catch(() => {});
       });
@@ -632,7 +635,7 @@ export function RemoteTerminal(props: RemoteDesktopProps & { onReconnect: () => 
       const p = s.peer;
       if (p) setTitle(p.hostname ? `${p.hostname} · ${props.peerId}` : props.peerId);
       if (p) {
-        pushRecent(props.peerId, p.hostname || undefined, storageKey);
+        if (props.rememberRecent !== false) pushRecent(props.peerId, p.hostname || undefined, storageKey);
         props.onConnected?.(screenlessPeer(p, true));
       }
       setPeerOs(p?.os ?? "");
@@ -1338,7 +1341,7 @@ export function RemoteTerminal(props: RemoteDesktopProps & { onReconnect: () => 
                   setSecret={setSecret}
                   passwordDesc={t("terminal.passwordDesc")}
                   remember={remember}
-                  onRemember={setRemember}
+                  onRemember={allowRemember ? setRemember : undefined}
                   approval={approval}
                   onRequestApproval={props.onRequestApproval}
                   connectingText={t("terminal.connecting")}
