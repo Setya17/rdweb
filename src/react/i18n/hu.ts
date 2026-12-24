@@ -38,6 +38,7 @@ export const hu: Messages = {
   send: "Küldés",
   enableSound: "Hang bekapcsolása",
   audioBlocked: "A böngésző letiltotta a hangot – kattints a képre vagy a hang gombra",
+  codecFailed: "Ez a böngésző nem tudja dekódolni az eszköz {{codec}} videóját; átváltva másik kodekre",
   screenshot: "Képernyőkép mentése",
   screenshotFailed: "Az eszköz nem készítette el a képernyőképet: {{detail}}",
   screenshotTimeout: "Az eszköz nem válaszolt a képernyőkép-kérésre. Lehet, hogy túl régi a RustDesk rajta: kapcsold ki a beállításokban a „Képernyőkép az eszközről” lehetőséget.",
